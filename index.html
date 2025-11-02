@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Music Visualizer - Immersive Audio Experience</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 30, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 20px 30px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .controls.hidden {
+            transform: translateX(-50%) translateY(120%);
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 12px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 12px;
+            display: inline-block;
+        }
+
+        .file-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        select {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        select:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        select option {
+            background: #1a1a2e;
+        }
+
+        input[type="range"] {
+            width: 100px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+            border-radius: 2px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        .info-panel {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(20, 20, 30, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            border-radius: 15px;
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            min-width: 200px;
+        }
+
+        .mood-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .mood-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .mood-value {
+            font-size: 14px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .audio-info {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 5px;
+        }
+
+        .fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(20, 20, 30, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(102, 126, 234, 0.3);
+            transform: scale(1.1);
+        }
+
+        .toggle-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(20, 20, 30, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-controls:hover {
+            background: rgba(102, 126, 234, 0.3);
+            transform: scale(1.1);
+        }
+
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 200;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-wrap: wrap;
+                width: 90%;
+                padding: 15px;
+                gap: 15px;
+            }
+
+            .info-panel {
+                top: 10px;
+                left: 10px;
+                padding: 10px 15px;
+                min-width: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <div class="info-panel">
+        <div class="mood-indicator">
+            <span class="mood-label">Mood:</span>
+            <span class="mood-value" id="mood">Analyzing...</span>
+        </div>
+        <div class="mood-indicator">
+            <span class="mood-label">Energy:</span>
+            <span class="mood-value" id="energy">0%</span>
+        </div>
+        <div class="audio-info" id="audio-info">No audio loaded</div>
+    </div>
+
+    <div class="fullscreen-btn" onclick="toggleFullscreen()" title="Fullscreen">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+    </div>
+
+    <div class="toggle-controls" onclick="toggleControls()" title="Toggle Controls">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v6m0 6v6m4.22-13.22l4.24 4.24M1.54 1.54l4.24 4.24M20.46 20.46l-4.24-4.24M1.54 20.46l4.24-4.24"/>
+        </svg>
+    </div>
+
+    <div class="controls" id="controls">
+        <div class="control-group">
+            <label class="file-label" for="audio-file">
+                📁 Upload Audio
+            </label>
+            <input type="file" id="audio-file" accept="audio/*">
+        </div>
+
+        <button id="mic-btn" onclick="toggleMicrophone()">
+            🎤 Microphone
+        </button>
+
+        <div class="control-group">
+            <span class="control-label">Visualization</span>
+            <select id="viz-mode" onchange="changeVisualization()">
+                <option value="bars">Frequency Bars</option>
+                <option value="wave">Waveform</option>
+                <option value="circular">Circular</option>
+                <option value="particles">Particles</option>
+                <option value="spiral">Spiral</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <span class="control-label">Sensitivity</span>
+            <input type="range" id="sensitivity" min="1" max="10" value="5">
+        </div>
+
+        <div class="control-group">
+            <span class="control-label">Smoothing</span>
+            <input type="range" id="smoothing" min="0" max="95" value="80">
+        </div>
+
+        <button id="ai-mode" onclick="toggleAIMode()">
+            🤖 AI Mode
+        </button>
+    </div>
+
+    <div class="loading" id="loading" style="display: none;">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Initializing Audio...</div>
+    </div>
+
+    <script>
+        // Global variables
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let audioContext;
+        let analyser;
+        let source;
+        let dataArray;
+        let bufferLength;
+        let animationId;
+        let visualizationMode = 'bars';
+        let isAIMode = false;
+        let isMicrophoneActive = false;
+        let particles = [];
+        let spiralAngle = 0;
+
+        // AI Mood Detection
+        class MoodDetector {
+            constructor() {
+                this.energyHistory = [];
+                this.beatHistory = [];
+                this.frequencyBands = {
+                    bass: 0,
+                    mid: 0,
+                    treble: 0
+                };
+            }
+
+            analyze(frequencyData) {
+                // Calculate energy in different frequency bands
+                const bassEnd = Math.floor(frequencyData.length * 0.1);
+                const midEnd = Math.floor(frequencyData.length * 0.5);
+                
+                let bass = 0, mid = 0, treble = 0;
+                
+                for (let i = 0; i < bassEnd; i++) {
+                    bass += frequencyData[i];
+                }
+                for (let i = bassEnd; i < midEnd; i++) {
+                    mid += frequencyData[i];
+                }
+                for (let i = midEnd; i < frequencyData.length; i++) {
+                    treble += frequencyData[i];
+                }
+                
+                this.frequencyBands.bass = bass / bassEnd;
+                this.frequencyBands.mid = mid / (midEnd - bassEnd);
+                this.frequencyBands.treble = treble / (frequencyData.length - midEnd);
+                
+                // Calculate total energy
+                const totalEnergy = (bass + mid + treble) / frequencyData.length;
+                this.energyHistory.push(totalEnergy);
+                if (this.energyHistory.length > 100) {
+                    this.energyHistory.shift();
+                }
+                
+                // Detect beats
+                const avgEnergy = this.energyHistory.reduce((a, b) => a + b, 0) / this.energyHistory.length;
+                const isBeat = totalEnergy > avgEnergy * 1.5;
+                if (isBeat) {
+                    this.beatHistory.push(Date.now());
+                }
+                
+                // Clean old beat history
+                const now = Date.now();
+                this.beatHistory = this.beatHistory.filter(time => now - time < 5000);
+                
+                // Calculate tempo (beats per minute)
+                const tempo = this.beatHistory.length > 1 ? 
+                    (this.beatHistory.length / 5) * 60 : 0;
+                
+                // Determine mood
+                const mood = this.determineMood(totalEnergy, tempo, this.frequencyBands);
+                
+                return {
+                    mood: mood.name,
+                    energy: Math.min(100, Math.round(totalEnergy * 2)),
+                    tempo: Math.round(tempo),
+                    colors: mood.colors,
+                    intensity: mood.intensity
+                };
+            }
+            
+            determineMood(energy, tempo, bands) {
+                const moods = {
+                    calm: {
+                        name: 'Calm',
+                        colors: ['#4facfe', '#00f2fe', '#43e97b'],
+                        intensity: 0.3
+                    },
+                    energetic: {
+                        name: 'Energetic',
+                        colors: ['#f093fb', '#f5576c', '#ff6b6b'],
+                        intensity: 0.9
+                    },
+                    intense: {
+                        name: 'Intense',
+                        colors: ['#ff0844', '#ffb199', '#ff6a00'],
+                        intensity: 1.0
+                    },
+                    dreamy: {
+                        name: 'Dreamy',
+                        colors: ['#667eea', '#764ba2', '#a8edea'],
+                        intensity: 0.5
+                    },
+                    happy: {
+                        name: 'Happy',
+                        colors: ['#ffd89b', '#19547b', '#fddb92'],
+                        intensity: 0.7
+                    }
+                };
+                
+                if (energy < 30 && tempo < 100) return moods.calm;
+                if (energy > 70 && tempo > 120) return moods.energetic;
+                if (energy > 80 && bands.bass > 150) return moods.intense;
+                if (bands.treble > bands.bass && energy < 50) return moods.dreamy;
+                if (energy > 50 && tempo > 100) return moods.happy;
+                
+                return moods.calm;
+            }
+        }
+
+        const moodDetector = new MoodDetector();
+
+        // Initialize canvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Initialize audio context
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 2048;
+                bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+            }
+        }
+
+        // File upload handler
+        document.getElementById('audio-file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                initAudio();
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    audioContext.decodeAudioData(e.target.result, function(buffer) {
+                        if (source) {
+                            source.stop();
+                        }
+                        
+                        source = audioContext.createBufferSource();
+                        source.buffer = buffer;
+                        source.connect(analyser);
+                        analyser.connect(audioContext.destination);
+                        source.start();
+                        
+                        document.getElementById('audio-info').textContent = `Playing: ${file.name}`;
+                        startVisualization();
+                        
+                        source.onended = function() {
+                            document.getElementById('audio-info').textContent = 'Playback ended';
+                        };
+                    });
+                };
+                
+                reader.readAsArrayBuffer(file);
+            }
+        });
+
+        // Microphone toggle
+        async function toggleMicrophone() {
+            const btn = document.getElementById('mic-btn');
+            
+            if (!isMicrophoneActive) {
+                try {
+                    initAudio();
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    
+                    if (source) {
+                        source.disconnect();
+                    }
+                    
+                    source = audioContext.createMediaStreamSource(stream);
+                    source.connect(analyser);
+                    
+                    isMicrophoneActive = true;
+                    btn.classList.add('active');
+                    btn.textContent = '🔴 Stop Mic';
+                    document.getElementById('audio-info').textContent = 'Microphone active';
+                    startVisualization();
+                } catch (err) {
+                    console.error('Microphone access denied:', err);
+                }
+            } else {
+                if (source) {
+                    source.disconnect();
+                }
+                isMicrophoneActive = false;
+                btn.classList.remove('active');
+                btn.textContent = '🎤 Microphone';
+                document.getElementById('audio-info').textContent = 'Microphone stopped';
+            }
+        }
+
+        // Visualization modes
+        function drawBars(dataArray, mood) {
+            const barWidth = canvas.width / bufferLength * 2.5;
+            let x = 0;
+            
+            for (let i = 0; i < bufferLength; i++) {
+                const barHeight = (dataArray[i] / 255) * canvas.height * 0.7;
+                
+                // Color based on frequency and mood
+                const hue = (i / bufferLength) * 360;
+                const lightness = 50 + (dataArray[i] / 255) * 50;
+                const color = isAIMode ? 
+                    mood.colors[i % mood.colors.length] : 
+                    `hsl(${hue}, 100%, ${lightness}%)`;
+                
+                // Draw bar with glow effect
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = color;
+                ctx.fillStyle = color;
+                ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                
+                // Mirror effect
+                ctx.globalAlpha = 0.3;
+                ctx.fillRect(x, 0, barWidth, barHeight * 0.3);
+                ctx.globalAlpha = 1;
+                
+                x += barWidth + 1;
+            }
+        }
+
+        function drawWaveform(dataArray, mood) {
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = isAIMode ? mood.colors[0] : '#4facfe';
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = ctx.strokeStyle;
+            
+            ctx.beginPath();
+            const sliceWidth = canvas.width / bufferLength;
+            let x = 0;
+            
+            for (let i = 0; i < bufferLength; i++) {
+                const v = dataArray[i] / 128.0;
+                const y = v * canvas.height / 2;
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+                
+                x += sliceWidth;
+            }
+            
+            ctx.stroke();
+            
+            // Add glow layers
+            ctx.globalAlpha = 0.3;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.globalAlpha = 0.1;
+            ctx.lineWidth = 8;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+
+        function drawCircular(dataArray, mood) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(canvas.width, canvas.height) * 0.3;
+            
+            for (let i = 0; i < bufferLength; i++) {
+                const angle = (i / bufferLength) * Math.PI * 2;
+                const barHeight = (dataArray[i] / 255) * radius;
+                
+                const x1 = centerX + Math.cos(angle) * radius;
+                const y1 = centerY + Math.sin(angle) * radius;
+                const x2 = centerX + Math.cos(angle) * (radius + barHeight);
+                const y2 = centerY + Math.sin(angle) * (radius + barHeight);
+                
+                const color = isAIMode ? 
+                    mood.colors[i % mood.colors.length] : 
+                    `hsl(${(i / bufferLength) * 360}, 100%, 50%)`;
+                
+                ctx.strokeStyle = color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+            
+            // Draw center circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = isAIMode ? mood.colors[0] : '#667eea';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawParticles(dataArray, mood) {
+            // Add new particles based on audio
+            const avgFrequency = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+            
+            if (avgFrequency > 100 && particles.length < 500) {
+                for (let i = 0; i < 5; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: canvas.height,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: -Math.random() * 10 - 5,
+                        size: Math.random() * 5 + 2,
+                        color: isAIMode ? 
+                            mood.colors[Math.floor(Math.random() * mood.colors.length)] : 
+                            `hsl(${Math.random() * 360}, 100%, 50%)`,
+                        life: 1.0
+                    });
+                }
+            }
+            
+            // Update and draw particles
+            particles = particles.filter(particle => {
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.vy += 0.2; // gravity
+                particle.life -= 0.01;
+                
+                if (particle.life > 0) {
+                    ctx.globalAlpha = particle.life;
+                    ctx.fillStyle = particle.color;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = particle.color;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        function drawSpiral(dataArray, mood) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            spiralAngle += 0.02;
+            
+            for (let i = 0; i < bufferLength; i += 4) {
+                const angle = spiralAngle + (i / bufferLength) * Math.PI * 4;
+                const radius = (i / bufferLength) * Math.min(canvas.width, canvas.height) * 0.4;
+                const amplitude = (dataArray[i] / 255) * 50;
+                
+                const x = centerX + Math.cos(angle) * (radius + amplitude);
+                const y = centerY + Math.sin(angle) * (radius + amplitude);
+                
+                const size = (dataArray[i] / 255) * 10 + 2;
+                const color = isAIMode ? 
+                    mood.colors[i % mood.colors.length] : 
+                    `hsl(${(i / bufferLength) * 360}, 100%, 50%)`;
+                
+                ctx.fillStyle = color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = color;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Main animation loop
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+            
+            if (!analyser) return;
+            
+            // Get smoothing value
+            const smoothing = document.getElementById('smoothing').value / 100;
+            analyser.smoothingTimeConstant = smoothing;
+            
+            // Get frequency data
+            if (visualizationMode === 'wave') {
+                analyser.getByteTimeDomainData(dataArray);
+            } else {
+                analyser.getByteFrequencyData(dataArray);
+            }
+            
+            // Clear canvas with fade effect
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // AI Mood Detection
+            let mood = { colors: ['#4facfe', '#00f2fe'], intensity: 0.5 };
+            if (isAIMode && visualizationMode !== 'wave') {
+                mood = moodDetector.analyze(dataArray);
+                document.getElementById('mood').textContent = mood.mood;
+                document.getElementById('energy').textContent = mood.energy + '%';
+            }
+            
+            // Apply sensitivity
+            const sensitivity = document.getElementById('sensitivity').value / 5;
+            for (let i = 0; i < dataArray.length; i++) {
+                dataArray[i] = Math.min(255, dataArray[i] * sensitivity);
+            }
+            
+            // Draw visualization
+            switch (visualizationMode) {
+                case 'bars':
+                    drawBars(dataArray, mood);
+                    break;
+                case 'wave':
+                    drawWaveform(dataArray, mood);
+                    break;
+                case 'circular':
+                    drawCircular(dataArray, mood);
+                    break;
+                case 'particles':
+                    drawParticles(dataArray, mood);
+                    break;
+                case 'spiral':
+                    drawSpiral(dataArray, mood);
+                    break;
+            }
+        }
+
+        function startVisualization() {
+            if (!animationId) {
+                animate();
+            }
+        }
+
+        // Control functions
+        function changeVisualization() {
+            visualizationMode = document.getElementById('viz-mode').value;
+            particles = []; // Clear particles when switching modes
+        }
+
+        function toggleAIMode() {
+            isAIMode = !isAIMode;
+            const btn = document.getElementById('ai-mode');
+            if (isAIMode) {
+                btn.classList.add('active');
+                btn.textContent = '🤖 AI Mode ON';
+            } else {
+                btn.classList.remove('active');
+                btn.textContent = '🤖 AI Mode';
+                document.getElementById('mood').textContent = 'Disabled';
+                document.getElementById('energy').textContent = '0%';
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function toggleControls() {
+            const controls = document.getElementById('controls');
+            controls.classList.toggle('hidden');
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'f':
+                case 'F':
+                    toggleFullscreen();
+                    break;
+                case 'h':
+                case 'H':
+                    toggleControls();
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    toggleAIMode();
+                    break;
+                case '1':
+                case '2':
+                case '3':
+                case '4':
+                case '5':
+                    const modes = ['bars', 'wave', 'circular', 'particles', 'spiral'];
+                    const index = parseInt(e.key) - 1;
+                    if (index < modes.length) {
+                        document.getElementById('viz-mode').value = modes[index];
+                        changeVisualization();
+                    }
+                    break;
+            }
+        });
+
+        // Initialize with a subtle animation
+        function initAnimation() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const time = Date.now() * 0.001;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            for (let i = 0; i < 5; i++) {
+                const angle = time + (i * Math.PI * 2 / 5);
+                const radius = 100 + Math.sin(time + i) * 20;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                
+                ctx.fillStyle = `hsla(${i * 72 + time * 50}, 70%, 50%, 0.5)`;
+                ctx.beginPath();
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            if (!analyser) {
+                requestAnimationFrame(initAnimation);
+            }
+        }
+
+        initAnimation();
+    </script>
+</body>
+</html>
